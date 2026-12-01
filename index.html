@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LUMINA FLOW — Puzzle Zen de Circuitos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ============================================================================
+           PALETAS ZEN ANTIESTRESSE (AURORA, OCEANO PROFUNDO, JARDIM SAKURA)
+           ============================================================================ */
+        :root {
+            --bg-grad: radial-gradient(circle at 20% 20%, #0f172a 0%, #090d16 60%, #04060b 100%);
+            --panel-bg: rgba(15, 23, 42, 0.72);
+            --panel-border: rgba(255, 255, 255, 0.12);
+            --energy-color: #38bdf8;
+            --energy-glow: rgba(56, 189, 248, 0.55);
+            --node-color: #34d399;
+            --pipe-off: #334155;
+            --tile-bg: rgba(30, 41, 59, 0.55);
+        }
+
+        body[data-zen="ocean"] {
+            --bg-grad: radial-gradient(circle at 20% 20%, #042f2e 0%, #061b24 60%, #02080d 100%);
+            --energy-color: #2dd4bf;
+            --energy-glow: rgba(45, 212, 191, 0.55);
+            --node-color: #fbbf24;
+            --pipe-off: #1e3a44;
+        }
+
+        body[data-zen="sakura"] {
+            --bg-grad: radial-gradient(circle at 20% 20%, #2e1035 0%, #160c24 60%, #08040e 100%);
+            --energy-color: #f472b6;
+            --energy-glow: rgba(244, 114, 182, 0.55);
+            --node-color: #c084fc;
+            --pipe-off: #3b2647;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--bg-grad);
+            color: #f1f5f9;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            transition: background 0.7s ease;
+            overflow-x: hidden;
+        }
+
+        /* Orbes flutuantes suaves de fundo (efeito respiração) */
+        .zen-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.22;
+            pointer-events: none;
+            z-index: 0;
+            animation: breathe 9s ease-in-out infinite alternate;
+        }
+        .zen-orb-1 {
+            width: 360px;
+            height: 360px;
+            top: -80px;
+            left: -60px;
+            background: var(--energy-color);
+        }
+        .zen-orb-2 {
+            width: 400px;
+            height: 400px;
+            bottom: -100px;
+            right: -80px;
+            background: var(--node-color);
+            animation-delay: -4.5s;
+        }
+
+        @keyframes breathe {
+            0% { transform: scale(0.92) translate(0, 0); opacity: 0.18; }
+            100% { transform: scale(1.12) translate(20px, -15px); opacity: 0.3; }
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Cabeçalho Minimalista */
+        header {
+            background: var(--panel-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--panel-border);
+            border-radius: 20px;
+            padding: 14px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        }
+
+        .title-group span {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.65rem;
+            letter-spacing: 2.2px;
+            color: var(--energy-color);
+            font-weight: 800;
+            text-transform: uppercase;
+            display: block;
+        }
+
+        .title-group h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.3rem, 3vw, 1.75rem);
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: #ffffff;
+        }
+
+        .zen-stats {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .zen-pill {
+            background: rgba(2, 6, 23, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 14px;
+            padding: 7px 14px;
+            text-align: center;
+            min-width: 84px;
+        }
+
+        .zen-pill span {
+            display: block;
+            font-size: 0.62rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #94a3b8;
+            font-weight: 700;
+        }
+
+        .zen-pill strong {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.05rem;
+            color: #ffffff;
+            margin-top: 2px;
+            display: block;
+        }
+
+        /* Barra de Controles Zen */
+        .toolbar {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--panel-border);
+            border-radius: 18px;
+            padding: 10px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-group {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+
+        .zen-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 8px 12px;
+            color: #cbd5e1;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .zen-btn:hover {
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            transform: translateY(-1px);
+        }
+
+        .zen-btn.active {
+            border-color: var(--energy-color);
+            background: rgba(255, 255, 255, 0.13);
+            color: #ffffff;
+            box-shadow: 0 0 14px var(--energy-glow);
+        }
+
+        .zen-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Área do Tabuleiro */
+        .board-stage {
+            background: var(--panel-bg);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--panel-border);
+            border-radius: 24px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .instruction-hint {
+            font-size: 0.82rem;
+            color: #94a3b8;
+            text-align: center;
+        }
+
+        .instruction-hint strong {
+            color: var(--energy-color);
+        }
+
+        .circuit-grid {
+            display: grid;
+            gap: 8px;
+            width: 100%;
+            max-width: 480px;
+            aspect-ratio: 1 / 1;
+        }
+
+        /* Célula individual do circuito */
+        .tile {
+            background: var(--tile-bg);
+            border: 1.5px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            position: relative;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+            overflow: hidden;
+        }
+
+        .tile:hover {
+            border-color: rgba(255, 255, 255, 0.28);
+            background: rgba(51, 65, 85, 0.65);
+        }
+
+        .tile.powered {
+            border-color: rgba(255, 255, 255, 0.25);
+            box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.14);
+        }
+
+        .tile.locked {
+            cursor: default;
+            border-style: dashed;
+            border-color: var(--energy-color);
+        }
+
+        .tile.hint-flash {
+            animation: hintGlow 1.1s ease 2;
+        }
+
+        @keyframes hintGlow {
+            0%, 100% { box-shadow: 0 0 0 rgba(251, 191, 36, 0); border-color: rgba(255,255,255,0.1); }
+            50% { box-shadow: 0 0 22px rgba(251, 191, 36, 0.8); border-color: #fbbf24; }
+        }
+
+        .pipe-svg {
+            width: 100%;
+            height: 100%;
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+        }
+
+        .pipe-line {
+            stroke: var(--pipe-off);
+            stroke-width: 14;
+            stroke-linecap: round;
+            fill: none;
+            transition: stroke 0.35s ease, filter 0.35s ease;
+        }
+
+        .tile.powered .pipe-line {
+            stroke: var(--energy-color);
+            filter: drop-shadow(0 0 6px var(--energy-glow));
+        }
+
+        /* Modal de Fase Concluída */
+        .zen-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 6, 11, 0.8);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 40;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.35s ease;
+        }
+
+        .zen-modal.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .zen-modal-card {
+            background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
+            border: 1.5px solid var(--energy-color);
+            border-radius: 24px;
+            padding: 28px;
+            max-width: 410px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), 0 0 30px var(--energy-glow);
+            transform: translateY(14px) scale(0.95);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .zen-modal.visible .zen-modal-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .next-btn {
+            background: linear-gradient(135deg, var(--energy-color), var(--node-color));
+            color: #04060b;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 800;
+            font-size: 0.88rem;
+            border: none;
+            border-radius: 14px;
+            padding: 14px 26px;
+            width: 100%;
+            cursor: pointer;
+            margin-top: 18px;
+            box-shadow: 0 10px 25px var(--energy-glow);
+            transition: transform 0.2s ease;
+        }
+
+        .next-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Estilos para Guias "Como Jogar" e Configurações */
+        .guide-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            text-align: left;
+            margin: 14px 0;
+        }
+
+        .guide-step {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.82rem;
+            color: #e2e8f0;
+        }
+
+        .guide-icon {
+            font-size: 1.45rem;
+            flex-shrink: 0;
+        }
+
+        .setting-row {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-top: 10px;
+            text-align: left;
+            font-size: 0.82rem;
+        }
+
+        .range-slider {
+            width: 100%;
+            margin-top: 8px;
+            accent-color: var(--energy-color);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body data-zen="aurora">
+
+<div class="zen-orb zen-orb-1"></div>
+<div class="zen-orb zen-orb-2"></div>
+
+<div class="container">
+    <header>
+        <div class="title-group">
+            <span>LÓGICA RELAXANTE & ANTIESTRESSE</span>
+            <h1>LUMINA FLOW</h1>
+        </div>
+
+        <div class="zen-stats">
+            <div class="zen-pill">
+                <span>Nível</span>
+                <strong id="level-display">01</strong>
+            </div>
+            <div class="zen-pill">
+                <span>Cristais</span>
+                <strong id="nodes-display" style="color: var(--node-color);">0 / 0</strong>
+            </div>
+            <div class="zen-pill">
+                <span>Toques</span>
+                <strong id="taps-display">0</strong>
+            </div>
+        </div>
+    </header>
+
+    <section class="toolbar">
+        <!-- Seletor de Níveis Progressivos -->
+        <div class="btn-group" id="size-selector">
+            <button class="zen-btn active" data-size="3">Nível 1 • 3×3</button>
+            <button class="zen-btn" data-size="4">Nível 2 • 4×4</button>
+            <button class="zen-btn" data-size="5">Nível 3 • 5×5</button>
+            <button class="zen-btn" data-size="6">Nível 4 • 6×6</button>
+        </div>
+
+        <!-- Temas Visuais Zen -->
+        <div class="btn-group" id="theme-selector">
+            <button class="zen-btn active" data-zen="aurora">🌌 Aurora</button>
+            <button class="zen-btn" data-zen="ocean">🌊 Oceano</button>
+            <button class="zen-btn" data-zen="sakura">🌸 Sakura</button>
+        </div>
+
+        <!-- Ferramentas sem Estresse, Como Jogar e Configurações -->
+        <div class="btn-group">
+            <button class="zen-btn" id="undo-btn" title="Desfazer último giro" disabled>↩️ Desfazer</button>
+            <button class="zen-btn" id="hint-btn" title="Mostra uma peça fora do lugar">💡 Dica</button>
+            <button class="zen-btn" id="howto-btn" title="Aprenda como jogar">📖 Como Jogar</button>
+            <button class="zen-btn" id="settings-btn" title="Configurações de Som e Jogo">⚙️ Config</button>
+            <button class="zen-btn" id="sound-btn" title="Música ambiente suave">🔊</button>
+            <button class="zen-btn" id="new-puzzle-btn" title="Gerar novo quebra-cabeça">↻ Novo</button>
+        </div>
+    </section>
+
+    <main class="board-stage">
+        <p class="instruction-hint" id="level-subtitle">
+            <strong>Nível 01 (Iniciante):</strong> Clique nas peças para girar e conectar o <strong>Núcleo ⚡</strong> aos <strong>Cristais 💎</strong>.
+        </p>
+
+        <div class="circuit-grid" id="circuit-grid"></div>
+    </main>
+</div>
+
+<!-- Modal: Como Jogar -->
+<div class="zen-modal visible" id="howto-modal">
+    <div class="zen-modal-card" style="max-width: 450px;">
+        <span style="font-family: 'Orbitron', sans-serif; font-size: 0.7rem; letter-spacing: 2px; color: var(--energy-color); font-weight: 800;">GUIA RÁPIDO</span>
+        <h2 style="font-family: 'Orbitron', sans-serif; font-size: 1.5rem; margin-top: 4px; color: #fff;">COMO JOGAR 📖</h2>
+
+        <div class="guide-steps">
+            <div class="guide-step">
+                <span class="guide-icon">⚡</span>
+                <div><strong>1. Comece pelo Núcleo Central:</strong> Ele é a fonte fixa de energia no meio do tabuleiro.</div>
+            </div>
+            <div class="guide-step">
+                <span class="guide-icon">🔄</span>
+                <div><strong>2. Toque nas peças para girar:</strong> Cada clique gira o fio em 90° e acende os caminhos conectados ao núcleo.</div>
+            </div>
+            <div class="guide-step">
+                <span class="guide-icon">💎</span>
+                <div><strong>3. Ilumine todos os Cristais:</strong> Quando toda a rede estiver ligada sem pontas soltas, você vence o nível!</div>
+            </div>
+        </div>
+
+        <p style="font-size: 0.76rem; color: #94a3b8;">🎵 Dica: Ative o som para ouvir uma melodia zen relaxante enquanto joga.</p>
+
+        <button class="next-btn" id="close-howto-btn">Começar a Relaxar ✨</button>
+    </div>
+</div>
+
+<!-- Modal: Configurações -->
+<div class="zen-modal" id="settings-modal">
+    <div class="zen-modal-card" style="max-width: 420px;">
+        <span style="font-family: 'Orbitron', sans-serif; font-size: 0.7rem; letter-spacing: 2px; color: var(--energy-color); font-weight: 800;">PERSONALIZAR EXPERIÊNCIA</span>
+        <h2 style="font-family: 'Orbitron', sans-serif; font-size: 1.5rem; margin-top: 4px; color: #fff;">CONFIGURAÇÕES ⚙️</h2>
+
+        <div class="setting-row">
+            <div style="display: flex; justify-content: space-between; font-weight: 700;">
+                <span>🎵 Volume da Música Relaxante</span>
+                <span id="ambient-vol-label" style="color: var(--energy-color);">60%</span>
+            </div>
+            <input type="range" id="ambient-vol-slider" class="range-slider" min="0" max="100" value="60">
+        </div>
+
+        <div class="setting-row" style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <strong style="display: block;">🔔 Notas Musicais ao Girar</strong>
+                <span style="font-size: 0.72rem; color: #94a3b8;">Toca um acorde suave a cada peça girada</span>
+            </div>
+            <button class="zen-btn active" id="toggle-sfx-btn">Ativado</button>
+        </div>
+
+        <div class="setting-row" style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <strong style="display: block;">📈 Avanço Automático de Nível</strong>
+                <span style="font-size: 0.72rem; color: #94a3b8;">Aumenta o tabuleiro conforme você evolui</span>
+            </div>
+            <button class="zen-btn active" id="toggle-autoprog-btn">Ativado</button>
+        </div>
+
+        <button class="next-btn" id="close-settings-btn">Salvar e Voltar</button>
+    </div>
+</div>
+
+<!-- Modal de Harmonia Completa -->
+<div class="zen-modal" id="win-modal">
+    <div class="zen-modal-card">
+        <span style="font-family: 'Orbitron', sans-serif; font-size: 0.72rem; letter-spacing: 2px; color: var(--energy-color); font-weight: 800;">CIRCUITO EM HARMONIA</span>
+        <h2 style="font-family: 'Orbitron', sans-serif; font-size: 1.65rem; margin-top: 6px; color: #fff;">ENERGIA RESTAURADA ✨</h2>
+        <p id="zen-quote" style="color: #cbd5e1; font-size: 0.85rem; line-height: 1.5; margin-top: 12px; font-style: italic;">
+            "Respire fundo. Cada conexão feita com calma ilumina o caminho inteiro."
+        </p>
+        <div style="margin-top: 14px; font-size: 0.78rem; color: #94a3b8;">
+            Concluído em <strong id="win-taps" style="color: #fff;">0</strong> movimentos
+        </div>
+        <button class="next-btn" id="next-level-btn">Próximo Circuito →</button>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * LUMINA FLOW — GERADOR PROCEDURAL DE CIRCUITOS & ÁUDIO PENTATÔNICO ZEN
+ * ============================================================================
+ * Cada célula possui conexões nas 4 direções: [Cima (0), Direita (1), Baixo (2), Esquerda (3)]
+ */
+
+const ZEN_QUOTES = [
+    '"Respire fundo. Cada conexão feita com calma ilumina o caminho inteiro."',
+    '"A mente tranquila encontra soluções onde a pressa só vê labirintos."',
+    '"Pequenos ajustes na direção certa transformam tudo em luz."',
+    '"Você não precisa correr; apenas aproveite o fluxo de cada peça."',
+    '"Harmonia é quando cada parte encontra o seu encaixe natural."'
+];
+
+/* ============================================================================
+   1. SINTETIZADOR DE ÁUDIO RELAXANTE (ESCALA PENTATÔNICA + AMBIENTE)
+   ============================================================================ */
+class ZenAudio {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.sfxEnabled = true;
+        this.ambientVolume = 0.6;
+        this.ambientTimer = null;
+        // Escala Pentatônica Maior em Dó (notas que sempre soam harmoniosas juntas!)
+        this.pentatonic = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+        this.step = 0;
+    }
+
+    init() {
+        try {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+            this.startAmbientPad();
+        } catch (e) {}
+    }
+
+    startAmbientPad() {
+        if (this.muted || this.ambientTimer || this.ambientVolume <= 0) return;
+        this.ambientTimer = setInterval(() => {
+            if (this.muted || !this.ctx || this.ambientVolume <= 0) return;
+            const now = this.ctx.currentTime;
+            const chordIntervals = [0, 2, 4];
+            const rootNote = this.pentatonic[this.step % 5] * 0.5;
+            this.step++;
+
+            // Acorde suave estilo Spa / Meditação ao fundo
+            chordIntervals.forEach((offset, idx) => {
+                const freq = this.pentatonic[(this.step + offset) % this.pentatonic.length] * 0.5;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(idx === 0 ? rootNote : freq, now);
+
+                const peak = 0.022 * this.ambientVolume;
+                gain.gain.setValueAtTime(0.0003, now);
+                gain.gain.linearRampToValueAtTime(peak, now + 0.9);
+                gain.gain.exponentialRampToValueAtTime(0.0003, now + 3.2);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 3.3);
+            });
+        }, 2400);
+    }
+
+    stopAmbient() {
+        if (this.ambientTimer) {
+            clearInterval(this.ambientTimer);
+            this.ambientTimer = null;
+        }
+    }
+
+    playRotateNote(connectedCount = 0) {
+        if (this.muted || !this.sfxEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const noteIdx = Math.min(this.pentatonic.length - 1, connectedCount % this.pentatonic.length);
+        const freq = this.pentatonic[noteIdx];
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.08, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.45);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.48);
+    }
+
+    playHarmonyWin() {
+        if (this.muted || !this.sfxEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [261.63, 329.63, 392.00, 523.25, 659.25].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+
+            gain.gain.setValueAtTime(0.001, now + idx * 0.11);
+            gain.gain.linearRampToValueAtTime(0.11, now + idx * 0.11 + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.11 + 0.9);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.11);
+            osc.stop(now + idx * 0.11 + 0.95);
+        });
+    }
+}
+
+/* ============================================================================
+   2. CONTROLADOR DO PUZZLE DE CIRCUITOS (GERADOR GARANTIDO + BFS)
+   ============================================================================ */
+class LuminaFlowGame {
+    constructor() {
+        this.audio = new ZenAudio();
+        this.gridSize = 3; // Começa no Nível 1 (3x3 bem acessível)
+        this.autoProgress = true;
+        this.level = parseInt(localStorage.getItem('luminaflow_level') || '1', 10);
+        this.cells = [];
+        this.history = [];
+        this.taps = 0;
+        this.solved = false;
+
+        this.gridEl = document.getElementById('circuit-grid');
+        this.levelEl = document.getElementById('level-display');
+        this.nodesEl = document.getElementById('nodes-display');
+        this.tapsEl = document.getElementById('taps-display');
+        this.undoBtn = document.getElementById('undo-btn');
+
+        this.bindEvents();
+        this.generatePuzzle();
+    }
+
+    bindEvents() {
+        document.querySelectorAll('#size-selector .zen-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#size-selector .zen-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                this.gridSize = parseInt(btn.dataset.size, 10);
+                this.updateLevelSubtitle();
+                this.generatePuzzle();
+            });
+        });
+
+        document.querySelectorAll('#theme-selector .zen-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#theme-selector .zen-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                document.body.setAttribute('data-zen', btn.dataset.zen);
+            });
+        });
+
+        this.undoBtn.addEventListener('click', () => this.undoMove());
+        document.getElementById('hint-btn').addEventListener('click', () => this.showHint());
+        document.getElementById('new-puzzle-btn').addEventListener('click', () => this.generatePuzzle());
+
+        // Modais Como Jogar & Configurações
+        document.getElementById('howto-btn').addEventListener('click', () => {
+            document.getElementById('howto-modal').classList.add('visible');
+        });
+        document.getElementById('close-howto-btn').addEventListener('click', () => {
+            document.getElementById('howto-modal').classList.remove('visible');
+            this.audio.init();
+        });
+
+        document.getElementById('settings-btn').addEventListener('click', () => {
+            document.getElementById('settings-modal').classList.add('visible');
+        });
+        document.getElementById('close-settings-btn').addEventListener('click', () => {
+            document.getElementById('settings-modal').classList.remove('visible');
+        });
+
+        document.getElementById('ambient-vol-slider').addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10);
+            document.getElementById('ambient-vol-label').textContent = `${val}%`;
+            this.audio.ambientVolume = val / 100;
+            if (val === 0) this.audio.stopAmbient();
+            else if (!this.audio.muted) this.audio.init();
+        });
+
+        document.getElementById('toggle-sfx-btn').addEventListener('click', (e) => {
+            this.audio.sfxEnabled = !this.audio.sfxEnabled;
+            e.target.textContent = this.audio.sfxEnabled ? 'Ativado' : 'Desativado';
+            e.target.classList.toggle('active', this.audio.sfxEnabled);
+        });
+
+        document.getElementById('toggle-autoprog-btn').addEventListener('click', (e) => {
+            this.autoProgress = !this.autoProgress;
+            e.target.textContent = this.autoProgress ? 'Ativado' : 'Desativado';
+            e.target.classList.toggle('active', this.autoProgress);
+        });
+
+        document.getElementById('sound-btn').addEventListener('click', (e) => {
+            this.audio.muted = !this.audio.muted;
+            e.target.textContent = this.audio.muted ? '🔇' : '🔊';
+            if (this.audio.muted) this.audio.stopAmbient();
+            else this.audio.init();
+        });
+
+        document.getElementById('next-level-btn').addEventListener('click', () => {
+            document.getElementById('win-modal').classList.remove('visible');
+            this.level++;
+            localStorage.setItem('luminaflow_level', this.level);
+
+            if (this.autoProgress) {
+                const targetSize = this.level === 1 ? 3 : (this.level <= 3 ? 4 : (this.level <= 5 ? 5 : 6));
+                this.gridSize = targetSize;
+                document.querySelectorAll('#size-selector .zen-btn').forEach(b => {
+                    b.classList.toggle('active', parseInt(b.dataset.size, 10) === targetSize);
+                });
+            }
+            this.updateLevelSubtitle();
+            this.generatePuzzle();
+        });
+    }
+
+    updateLevelSubtitle() {
+        const sub = document.getElementById('level-subtitle');
+        if (!sub) return;
+        const labels = {
+            3: '<strong>Nível Iniciante (3×3):</strong> Poucas peças para aquecer a mente com tranquilidade.',
+            4: '<strong>Nível Intermediário (4×4):</strong> Conecte o <strong>Núcleo ⚡</strong> aos <strong>Cristais 💎</strong> no seu ritmo.',
+            5: '<strong>Nível Avançado (5×5):</strong> Circuitos maiores e mais relaxantes. Use <strong>💡 Dica</strong> se precisar.',
+            6: '<strong>Nível Mestre Zen (6×6):</strong> Um grande fluxo de energia para concentrar e desestressar.'
+        };
+        sub.innerHTML = labels[this.gridSize] || labels[4];
+    }
+
+    /**
+     * Gera uma árvore de circuito 100% solucionável usando Randomized Prim/DFS
+     * e depois embaralha as rotações das peças.
+     */
+    generatePuzzle() {
+        const N = this.gridSize;
+        this.solved = false;
+        this.taps = 0;
+        this.history = [];
+        this.undoBtn.disabled = true;
+
+        this.levelEl.textContent = String(this.level).padStart(2, '0');
+        this.tapsEl.textContent = '0';
+
+        // Inicializa matriz N x N
+        const board = Array.from({ length: N }, (_, r) =>
+            Array.from({ length: N }, (_, c) => ({
+                r,
+                c,
+                // Conexões solucionadas: [Top, Right, Bottom, Left]
+                solvedDirs: [false, false, false, false],
+                rotationSteps: 0, // Quantos giros de 90° aplicados atualmente
+                visualAngle: 0,
+                isSource: false,
+                isTarget: false,
+                powered: false,
+                el: null
+            }))
+        );
+
+        // Fonte central
+        const startR = Math.floor(N / 2);
+        const startC = Math.floor(N / 2);
+        board[startR][startC].isSource = true;
+
+        const visited = new Set([`${startR},${startC}`]);
+        const frontier = [[startR, startC]];
+
+        const dr = [-1, 0, 1, 0];
+        const dc = [0, 1, 0, -1];
+        const opposite = [2, 3, 0, 1];
+
+        while (frontier.length > 0) {
+            const idx = Math.floor(Math.random() * frontier.length);
+            const [r, c] = frontier[idx];
+
+            const neighbors = [];
+            for (let d = 0; d < 4; d++) {
+                const nr = r + dr[d];
+                const nc = c + dc[d];
+                if (nr >= 0 && nr < N && nc >= 0 && nc < N && !visited.has(`${nr},${nc}`)) {
+                    neighbors.push({ nr, nc, d });
+                }
+            }
+
+            if (neighbors.length === 0) {
+                frontier.splice(idx, 1);
+            } else {
+                const chosen = neighbors[Math.floor(Math.random() * neighbors.length)];
+                board[r][c].solvedDirs[chosen.d] = true;
+                board[chosen.nr][chosen.nc].solvedDirs[opposite[chosen.d]] = true;
+                visited.add(`${chosen.nr},${chosen.nc}`);
+                frontier.push([chosen.nr, chosen.nc]);
+            }
+        }
+
+        // Define as pontas (grau 1, exceto a fonte) como Cristais Receptores
+        for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+                const cell = board[r][c];
+                const degree = cell.solvedDirs.filter(Boolean).length;
+                if (!cell.isSource && degree === 1) {
+                    cell.isTarget = true;
+                }
+            }
+        }
+
+        // Embaralha a rotação das peças (exceto a fonte fixa)
+        for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+                const cell = board[r][c];
+                if (cell.isSource) {
+                    cell.rotationSteps = 0;
+                    cell.visualAngle = 0;
+                } else {
+                    const randRot = Math.floor(Math.random() * 4);
+                    cell.rotationSteps = randRot;
+                    cell.visualAngle = randRot * 90;
+                }
+            }
+        }
+
+        this.cells = board;
+        this.renderBoard();
+        this.evaluatePower(false);
+
+        // Garante que o tabuleiro não comece já resolvido
+        if (this.solved) {
+            this.generatePuzzle();
+        }
+    }
+
+    getEffectiveDirs(cell) {
+        // Rotaciona o array [Top, Right, Bottom, Left] para a direita `rotationSteps` vezes
+        const k = ((cell.rotationSteps % 4) + 4) % 4;
+        const dirs = [...cell.solvedDirs];
+        for (let i = 0; i < k; i++) {
+            dirs.unshift(dirs.pop());
+        }
+        return dirs;
+    }
+
+    renderBoard() {
+        const N = this.gridSize;
+        this.gridEl.style.gridTemplateColumns = `repeat(${N}, 1fr)`;
+        this.gridEl.innerHTML = '';
+
+        for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+                const cell = this.cells[r][c];
+                const tile = document.createElement('div');
+                tile.className = `tile ${cell.isSource ? 'locked' : ''}`;
+
+                // Desenha os braços baseados em solvedDirs e gira via CSS transform!
+                const [top, right, bottom, left] = cell.solvedDirs;
+                let linesSvg = '';
+                if (top) linesSvg += `<line class="pipe-line" x1="50" y1="50" x2="50" y2="0" />`;
+                if (right) linesSvg += `<line class="pipe-line" x1="50" y1="50" x2="100" y2="50" />`;
+                if (bottom) linesSvg += `<line class="pipe-line" x1="50" y1="50" x2="50" y2="100" />`;
+                if (left) linesSvg += `<line class="pipe-line" x1="50" y1="50" x2="0" y2="50" />`;
+
+                let centerNodeSvg = `<circle cx="50" cy="50" r="8" fill="#1e293b" stroke="var(--pipe-off)" stroke-width="4" />`;
+                if (cell.isSource) {
+                    centerNodeSvg = `
+                        <circle cx="50" cy="50" r="18" fill="var(--energy-color)" />
+                        <text x="50" y="55" text-anchor="middle" font-size="16" fill="#04060b" font-weight="bold">⚡</text>
+                    `;
+                } else if (cell.isTarget) {
+                    centerNodeSvg = `
+                        <polygon points="50,32 68,50 50,68 32,50" fill="#0f172a" stroke="var(--node-color)" stroke-width="4" class="crystal-shape" />
+                        <circle cx="50" cy="50" r="5" fill="var(--node-color)" />
+                    `;
+                }
+
+                tile.innerHTML = `
+                    <svg class="pipe-svg" viewBox="0 0 100 100" style="transform: rotate(${cell.visualAngle}deg)">
+                        ${linesSvg}
+                        ${centerNodeSvg}
+                    </svg>
+                `;
+
+                if (!cell.isSource) {
+                    tile.addEventListener('click', () => this.rotateCell(cell, true));
+                }
+
+                cell.el = tile;
+                this.gridEl.appendChild(tile);
+            }
+        }
+    }
+
+    rotateCell(cell, recordHistory = true) {
+        if (this.solved || cell.isSource) return;
+
+        if (recordHistory) {
+            this.history.push(cell);
+            this.undoBtn.disabled = false;
+            this.taps++;
+            this.tapsEl.textContent = this.taps;
+        }
+
+        cell.rotationSteps = (cell.rotationSteps + 1) % 4;
+        cell.visualAngle += 90;
+
+        const svg = cell.el.querySelector('.pipe-svg');
+        if (svg) {
+            svg.style.transform = `rotate(${cell.visualAngle}deg)`;
+        }
+
+        const poweredCount = this.evaluatePower(true);
+        this.audio.playRotateNote(poweredCount);
+    }
+
+    undoMove() {
+        if (this.history.length === 0 || this.solved) return;
+        const lastCell = this.history.pop();
+        lastCell.rotationSteps = (lastCell.rotationSteps + 3) % 4;
+        lastCell.visualAngle -= 90;
+
+        const svg = lastCell.el.querySelector('.pipe-svg');
+        if (svg) svg.style.transform = `rotate(${lastCell.visualAngle}deg)`;
+
+        this.taps = Math.max(0, this.taps - 1);
+        this.tapsEl.textContent = this.taps;
+        this.undoBtn.disabled = this.history.length === 0;
+        this.evaluatePower(false);
+    }
+
+    showHint() {
+        if (this.solved) return;
+        const N = this.gridSize;
+        const misaligned = [];
+        for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+                const cell = this.cells[r][c];
+                // Verifica se os braços efetivos diferem dos braços solucionados
+                const eff = this.getEffectiveDirs(cell);
+                const same = eff.every((val, idx) => val === cell.solvedDirs[idx]);
+                if (!same) misaligned.push(cell);
+            }
+        }
+        if (misaligned.length > 0) {
+            const pick = misaligned[Math.floor(Math.random() * misaligned.length)];
+            pick.el.classList.remove('hint-flash');
+            void pick.el.offsetWidth;
+            pick.el.classList.add('hint-flash');
+            this.audio.playRotateNote(5);
+        }
+    }
+
+    evaluatePower(canTriggerWin = true) {
+        const N = this.gridSize;
+        let sourceCell = null;
+        let totalTargets = 0;
+
+        for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+                const cell = this.cells[r][c];
+                cell.powered = false;
+                if (cell.isSource) sourceCell = cell;
+                if (cell.isTarget) totalTargets++;
+            }
+        }
+
+        // Busca em largura (BFS) a partir da fonte de energia
+        const queue = [sourceCell];
+        sourceCell.powered = true;
+        let poweredCells = 1;
+        let litTargets = 0;
+
+        const dr = [-1, 0, 1, 0];
+        const dc = [0, 1, 0, -1];
+        const opposite = [2, 3, 0, 1];
+
+        while (queue.length > 0) {
+            const curr = queue.shift();
+            const currDirs = this.getEffectiveDirs(curr);
+
+            for (let d = 0; d < 4; d++) {
+                if (!currDirs[d]) continue;
+                const nr = curr.r + dr[d];
+                const nc = curr.c + dc[d];
+                if (nr < 0 || nr >= N || nc < 0 || nc >= N) continue;
+
+                const neighbor = this.cells[nr][nc];
+                if (neighbor.powered) continue;
+
+                const neighborDirs = this.getEffectiveDirs(neighbor);
+                if (neighborDirs[opposite[d]]) {
+                    neighbor.powered = true;
+                    poweredCells++;
+                    if (neighbor.isTarget) litTargets++;
+                    queue.push(neighbor);
+                }
+            }
+        }
+
+        // Atualiza visual das células energizadas
+        for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+                const cell = this.cells[r][c];
+                cell.el.classList.toggle('powered', cell.powered);
+                if (cell.isTarget) {
+                    const poly = cell.el.querySelector('.crystal-shape');
+                    if (poly) {
+                        poly.setAttribute('fill', cell.powered ? 'var(--node-color)' : '#0f172a');
+                    }
+                }
+            }
+        }
+
+        this.nodesEl.textContent = `${litTargets} / ${totalTargets}`;
+
+        // Vitória quando todos os cristais estão iluminados e todas as peças conectadas
+        if (canTriggerWin && litTargets === totalTargets && poweredCells === N * N) {
+            this.solved = true;
+            this.audio.playHarmonyWin();
+            document.getElementById('win-taps').textContent = this.taps;
+            document.getElementById('zen-quote').textContent = ZEN_QUOTES[Math.floor(Math.random() * ZEN_QUOTES.length)];
+            setTimeout(() => {
+                document.getElementById('win-modal').classList.add('visible');
+            }, 420);
+        }
+
+        return poweredCells;
+    }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    new LuminaFlowGame();
+});
+</script>
+</body>
+</html>
